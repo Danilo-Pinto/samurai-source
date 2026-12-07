@@ -1,0 +1,25 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const getAnimeTypes = require("../src/scraping/getAnimeTypes");
+
+test("getAnimeTypes returns the trimmed text of every paragraph", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => ({
+        text: async () => "<p> Action </p><p>Comedy</p><p>  Adventure  </p>",
+    });
+    try {
+        assert.deepEqual(await getAnimeTypes(), ["Action", "Comedy", "Adventure"]);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
+
+test("getAnimeTypes returns an empty list when the page has no paragraphs", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => ({ text: async () => "<html><body></body></html>" });
+    try {
+        assert.deepEqual(await getAnimeTypes(), []);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
