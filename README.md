@@ -1,9 +1,9 @@
 # Samurai Source
 
-![JavaScript](https://img.shields.io/badge/-JavaScript-333333?style=flat&logo=javascript)
-![Node](https://img.shields.io/badge/-Node-333333?style=flat&logo=nodedotjs)
-![Express](https://img.shields.io/badge/-Express-333333?style=flat&logo=express&logoColor=white)
-![Cheerio](https://img.shields.io/badge/-Cheerio-333333?style=flat&logo=cheerio)
+![JavaScript](assets/badges/javascript.svg)
+![Node](assets/badges/node.svg)
+![Express](assets/badges/express.svg)
+![Cheerio](assets/badges/cheerio.svg)
 
 **Samurai Source** is an API dedicated to anime enthusiasts, providing up-to-date data on episodes and anime types.
 
