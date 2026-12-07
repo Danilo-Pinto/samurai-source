@@ -1,5 +1,6 @@
 # Samurai Source
 
+![CI](https://github.com/Danilo-Pinto/samurai-source/actions/workflows/ci.yml/badge.svg)
 ![JavaScript](assets/badges/javascript.svg)
 ![Node](assets/badges/node.svg)
 ![Express](assets/badges/express.svg)
