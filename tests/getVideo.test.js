@@ -18,8 +18,11 @@ var data = ["&quot;https://rr4---sn-abc.googlevideo.com/videoplayback?expire\\u0
 
 function stubFetch(episode, blogger, capture) {
     const originalFetch = global.fetch;
-    global.fetch = async (url) => {
-        if (capture && !String(url).includes("blogger.com")) capture.url = url;
+    global.fetch = async (url, options) => {
+        if (capture && !String(url).includes("blogger.com")) {
+            capture.url = url;
+            capture.options = options;
+        }
         const html = String(url).includes("blogger.com") ? blogger : episode;
         return { text: async () => html };
     };
@@ -80,7 +83,18 @@ test("getVideo uses the default episodios URL when none is given", async () => {
     const restore = stubFetch(episodeHtml, bloggerHtml, capture);
     try {
         await getVideo("psyren-episodio-7");
-        assert.equal(capture.url, "https://animesonlinecc.to/episodio/psyren-episodio-7");
+        assert.equal(capture.url, "https://animesonlinecc.to/episodio/psyren-episodio-7/");
+    } finally {
+        restore();
+    }
+});
+
+test("getVideo asks as a browser, not as bare Node fetch", async () => {
+    const capture = {};
+    const restore = stubFetch(episodeHtml, bloggerHtml, capture);
+    try {
+        await getVideo("psyren-episodio-7");
+        assert.match(capture.options.headers["user-agent"], /Mozilla\/5\.0/);
     } finally {
         restore();
     }

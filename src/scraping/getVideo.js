@@ -11,6 +11,16 @@ const VIDEO_URL_RE = /https:\/\/[a-z0-9-]+\.googlevideo\.com\/videoplayback\?[^"
 // Standard Google itags for MP4 files.
 const ITAG_QUALITY = { 18: "360p", 22: "720p" };
 
+// The source site blocks requests with a bare Node fetch user agent, so we
+// ask as a regular browser.
+const FETCH_OPTIONS = {
+    headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.9",
+    },
+};
+
 function decodeEscapes(str) {
     return str
         .replace(/\\\\/g, "\\")
@@ -42,7 +52,8 @@ function extractVideos(bloggerHtml) {
 }
 
 module.exports = async function getVideo(episodeSource, url = episodio + episodeSource) {
-    const html = await (await fetch(url)).text();
+    const pageUrl = url.endsWith("/") ? url : `${url}/`;
+    const html = await (await fetch(pageUrl, FETCH_OPTIONS)).text();
     const $ = cheerio.load(html);
 
     let playerUrl = $('iframe[src*="blogger.com/video.g"]').attr("src");
@@ -52,6 +63,6 @@ module.exports = async function getVideo(episodeSource, url = episodio + episode
     }
     if (!playerUrl) return [];
 
-    const playerHtml = await (await fetch(playerUrl)).text();
+    const playerHtml = await (await fetch(playerUrl, FETCH_OPTIONS)).text();
     return extractVideos(playerHtml);
 };

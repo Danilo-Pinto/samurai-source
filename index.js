@@ -61,7 +61,7 @@ app.get("/video/:source", async (req,res) => {
         return res.json(videos);
     }
 
-    return res.status(404).send();
+    return res.status(404).json({ error: "video not found for this episode" });
 });
 
 
