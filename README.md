@@ -189,6 +189,17 @@ GET http://localhost:3333/video/psyren-episodio-7/watch?quality=360p
 
 **Response:** the MP4 video bytes (`video/mp4`, `206 Partial Content` when a `Range` is sent).
 
+### `/video/:name/:episode` and `/video/:name/:episode/watch`
+
+Same as the two routes above, but with just the anime name and the episode number instead of the full episode slug. The name may contain spaces, capitals and accents; the episode number is never zero-padded.
+
+**Request Example:**
+```
+GET http://localhost:3333/video/golden-time/1
+GET http://localhost:3333/video/golden-time/1/watch
+GET http://localhost:3333/video/golden-time/1/watch?quality=360p
+```
+
 ## Credits
 
 Data for Samurai Source is sourced from [animesonlinecc.to](https://animesonlinecc.to). Special thanks to the team at Anime Online CC for their extensive and up-to-date anime database.
