@@ -5,6 +5,7 @@ const getListByType = require("./src/scraping/getListByType");
 const searchAnime = require("./src/scraping/searchAnime");
 const getVideo = require("./src/scraping/getVideo");
 const streamVideo = require("./src/scraping/streamVideo");
+const { episodeSlug } = require("./src/episodeSlug");
 const cache = require("./src/cache");
 
 const express = require("express");
@@ -60,8 +61,7 @@ app.get("/episodios", async  (req, res ) => {
     return res.json(episodios);
 });
 
-app.get("/video/:source", async (req,res) => {
-    const episodeSource = req.params.source.replace(/ /g, '-');
+async function sendVideoLinks(episodeSource, res) {
     const videos = await cache.remember(`video:${episodeSource}`, VIDEO_TTL_MS, () => getVideo(episodeSource));
 
     if(videos[0]){
@@ -69,10 +69,9 @@ app.get("/video/:source", async (req,res) => {
     }
 
     return res.status(404).json({ error: "video not found for this episode" });
-});
+}
 
-app.get("/video/:source/watch", async (req, res) => {
-    const episodeSource = req.params.source.replace(/ /g, '-');
+async function sendVideoStream(episodeSource, req, res) {
     const stream = await streamVideo(episodeSource, {
         quality: req.query.quality,
         range: req.headers.range,
@@ -89,6 +88,32 @@ app.get("/video/:source/watch", async (req, res) => {
     if (stream.acceptRanges) res.set("accept-ranges", stream.acceptRanges);
     if (stream.body) Readable.fromWeb(stream.body).pipe(res);
     else res.end();
+}
+
+app.get("/video/:source", (req,res) => {
+    return sendVideoLinks(req.params.source.replace(/ /g, '-'), res);
+});
+
+app.get("/video/:source/watch", (req, res) => {
+    return sendVideoStream(req.params.source.replace(/ /g, '-'), req, res);
+});
+
+// Friendly form: just the anime name and the episode number,
+// e.g. /video/golden-time/1 and /video/golden-time/1/watch
+app.get("/video/:name/:episode", (req,res) => {
+    const slug = episodeSlug(req.params.name, req.params.episode);
+    if (!slug) {
+        return res.status(400).json({ error: "invalid anime name or episode number" });
+    }
+    return sendVideoLinks(slug, res);
+});
+
+app.get("/video/:name/:episode/watch", (req, res) => {
+    const slug = episodeSlug(req.params.name, req.params.episode);
+    if (!slug) {
+        return res.status(400).json({ error: "invalid anime name or episode number" });
+    }
+    return sendVideoStream(slug, req, res);
 });
 
 
