@@ -76,3 +76,61 @@ test("streamVideo returns null when the episode has no player", async () => {
         restore();
     }
 });
+
+test("streamVideo retries once with a fresh link when Google answers 403", async () => {
+    const originalFetch = global.fetch;
+    let videoCalls = 0;
+    global.fetch = async (url) => {
+        if (String(url).includes("googlevideo.com")) {
+            videoCalls += 1;
+            const status = videoCalls === 1 ? 403 : 206;
+            return {
+                status,
+                headers: {
+                    get: (name) =>
+                        ({
+                            "content-type": "video/mp4",
+                            "content-length": "1024",
+                            "content-range": "bytes 0-1023/14201234",
+                            "accept-ranges": "bytes",
+                        })[name.toLowerCase()] || null,
+                },
+                body: status === 206 ? "fake-video-bytes" : { cancel: async () => {} },
+            };
+        }
+        const html = String(url).includes("blogger.com") ? bloggerHtml : episodeHtml;
+        return { text: async () => html };
+    };
+    try {
+        const result = await streamVideo("psyren-episodio-7", { range: "bytes=0-1023" });
+        assert.equal(result.status, 206);
+        assert.equal(result.body, "fake-video-bytes");
+        assert.equal(videoCalls, 2);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
+
+test("streamVideo does not retry on a non-403 failure", async () => {
+    const originalFetch = global.fetch;
+    let videoCalls = 0;
+    global.fetch = async (url) => {
+        if (String(url).includes("googlevideo.com")) {
+            videoCalls += 1;
+            return {
+                status: 500,
+                headers: { get: () => null },
+                body: null,
+            };
+        }
+        const html = String(url).includes("blogger.com") ? bloggerHtml : episodeHtml;
+        return { text: async () => html };
+    };
+    try {
+        const result = await streamVideo("psyren-episodio-7");
+        assert.equal(result.status, 500);
+        assert.equal(videoCalls, 1);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
