@@ -54,6 +54,30 @@ test("getVideo returns the direct mp4 links for 720p and 360p", async () => {
     }
 });
 
+test("getVideo keeps a comma inside the signed URL (met param)", async () => {
+    // Regression test: the real Blogger page puts a comma inside the URL
+    // (met=1796688135,&mh=_v) BEFORE mime= and dur=. Splitting the URL on
+    // commas cuts it before those params and the video is wrongly rejected.
+    const commaHtml = String.raw`
+<script>
+var data = ["&quot;https://rr4---sn-abc.googlevideo.com/videoplayback?expire\\u003d1796716935\\u0026itag\\u003d22\\u0026met\\u003d1796688135,\\u0026mh\\u003d_v\\u0026mime\\u003dvideo/mp4\\u0026dur\\u003d1420.132\\u0026sig\\u003dAAA&quot;"];
+</script>
+`;
+    const restore = stubFetch(episodeHtml, commaHtml);
+    try {
+        const result = await getVideo("psyren-episodio-7", "https://example.com/episodio/psyren-episodio-7");
+        assert.equal(result.length, 1);
+        assert.equal(result[0].quality, "720p");
+        assert.equal(result[0].duration, 1420.132);
+        assert.equal(
+            result[0].url,
+            "https://rr4---sn-abc.googlevideo.com/videoplayback?expire=1796716935&itag=22&met=1796688135,&mh=_v&mime=video/mp4&dur=1420.132&sig=AAA"
+        );
+    } finally {
+        restore();
+    }
+});
+
 test("getVideo falls back to the raw HTML when the iframe has no src", async () => {
     const noSrcHtml = `
         <div class="player"><iframe></iframe></div>

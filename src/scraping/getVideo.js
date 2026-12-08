@@ -34,7 +34,13 @@ function decodeEscapes(str) {
 function extractVideos(bloggerHtml) {
     const byItag = new Map();
     for (const match of bloggerHtml.matchAll(VIDEO_URL_RE)) {
-        const url = decodeEscapes(match[0]).split(/["'\],\s]/)[0];
+        // The URL ends at the closing quote (from &quot;), a bracket or
+        // whitespace. A comma does NOT end it: Google's signed URLs can
+        // contain one, e.g. met=1796688135,&mh=_v — splitting on it would
+        // cut the URL before mime= and dur=. A trailing backslash is also
+        // stripped: the page ends some URLs with \\ before the closing
+        // quote, which decodes to a stray "\" after the base64 padding.
+        const url = decodeEscapes(match[0]).split(/["'\]\s]/)[0].replace(/\\+$/, "");
         if (!url.startsWith("https://") || !url.includes("videoplayback")) continue;
         if (!url.includes("mime=video/mp4")) continue;
         const itag = Number((url.match(/itag=(\d+)/) || [])[1]);
