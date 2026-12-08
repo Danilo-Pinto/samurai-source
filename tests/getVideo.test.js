@@ -69,6 +69,21 @@ test("getVideo falls back to the raw HTML when the iframe has no src", async () 
     }
 });
 
+test("getVideo accepts a protocol-relative player URL", async () => {
+    const protocolRelativeHtml = `
+        <div class="player"><iframe src="//www.blogger.com/video.g?token=TOKEN789"></iframe></div>
+    `;
+    const capture = {};
+    const restore = stubFetch(protocolRelativeHtml, bloggerHtml, capture);
+    try {
+        const result = await getVideo("psyren-episodio-7", "https://example.com/episodio/psyren-episodio-7");
+        assert.equal(result.length, 2);
+        assert.equal(result[0].quality, "720p");
+    } finally {
+        restore();
+    }
+});
+
 test("getVideo returns an empty list when the episode has no player", async () => {
     const restore = stubFetch("<html><body><p>no player here</p></body></html>", bloggerHtml);
     try {

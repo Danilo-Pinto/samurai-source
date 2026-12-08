@@ -5,7 +5,7 @@ const { episodio } = require("../config/config");
 // https://www.blogger.com/video.g?token=... URL. That page is an HTML player
 // whose data contains the direct video files hosted on googlevideo.com
 // (videoplayback URLs, signed and time-limited), one per quality.
-const BLOGGER_VIDEO_RE = /https:\/\/www\.blogger\.com\/video\.g\?token=[A-Za-z0-9_-]+/;
+const BLOGGER_VIDEO_RE = /(?:https?:)?\/\/(?:www\.)?blogger\.com\/video\.g\?token=[A-Za-z0-9_-]+/;
 const VIDEO_URL_RE = /https:\/\/[a-z0-9-]+\.googlevideo\.com\/videoplayback\?[^"'<>\s]*/g;
 
 // Standard Google itags for MP4 files.
@@ -51,6 +51,12 @@ function extractVideos(bloggerHtml) {
     return [...byItag.values()].sort((a, b) => b.itag - a.itag);
 }
 
+function normalizePlayerUrl(playerUrl) {
+    if (playerUrl.startsWith("//")) return `https:${playerUrl}`;
+    if (!playerUrl.startsWith("http")) return `https://${playerUrl}`;
+    return playerUrl;
+}
+
 module.exports = async function getVideo(episodeSource, url = episodio + episodeSource) {
     const pageUrl = url.endsWith("/") ? url : `${url}/`;
     const html = await (await fetch(pageUrl, FETCH_OPTIONS)).text();
@@ -63,6 +69,6 @@ module.exports = async function getVideo(episodeSource, url = episodio + episode
     }
     if (!playerUrl) return [];
 
-    const playerHtml = await (await fetch(playerUrl, FETCH_OPTIONS)).text();
+    const playerHtml = await (await fetch(normalizePlayerUrl(playerUrl), FETCH_OPTIONS)).text();
     return extractVideos(playerHtml);
 };
