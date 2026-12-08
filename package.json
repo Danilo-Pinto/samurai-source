@@ -6,13 +6,25 @@
     "start": "node .",
     "test": "node --test"
   },
-  "keywords": [],
+  "keywords": [
+    "anime",
+    "anime-api",
+    "api",
+    "cheerio",
+    "express",
+    "javascript",
+    "mp4",
+    "nodejs",
+    "rest-api",
+    "video",
+    "web-scraping"
+  ],
   "author": "D'angelo Nakamura",
-  "license": "ISC",
+  "license": "MIT",
   "engines": {
     "node": ">=18"
   },
-  "description": "",
+  "description": "REST API for anime data — latest episodes, genres, search and direct MP4 video links. Built with Node.js, Express and Cheerio.",
   "dependencies": {
     "cheerio": "^1.0.0",
     "express": "^4.19.2"
