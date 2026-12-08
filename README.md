@@ -6,11 +6,19 @@
 ![Express](assets/badges/express.svg)
 ![Cheerio](assets/badges/cheerio.svg)
 
-**Samurai Source** is an API dedicated to anime enthusiasts, providing up-to-date data on episodes and anime types.
+**Samurai Source** is a REST API for anime data, built with Node.js, Express and Cheerio (web scraping). It provides up-to-date data on episodes and anime types, anime search, and direct MP4 video links for each episode.
+
+## Features
+
+- Latest released episodes
+- Anime genres and browsing by type
+- Anime search by name
+- Episode lists per anime
+- Direct MP4 video links (720p and 360p) per episode
 
 ## Requirements
 
-- Node.js (v14 or higher)
+- Node.js (v18 or higher)
 - npm (or yarn)
 
 ## Installation
