@@ -4,8 +4,10 @@ const getAnimeTypes = require("./src/scraping/getAnimeTypes");
 const getListByType = require("./src/scraping/getListByType");
 const searchAnime = require("./src/scraping/searchAnime");
 const getVideo = require("./src/scraping/getVideo");
+const streamVideo = require("./src/scraping/streamVideo");
 
 const express = require("express");
+const { Readable } = require("stream");
 const app = express();
 
 
@@ -62,6 +64,26 @@ app.get("/video/:source", async (req,res) => {
     }
 
     return res.status(404).json({ error: "video not found for this episode" });
+});
+
+app.get("/video/:source/watch", async (req, res) => {
+    const episodeSource = req.params.source.replace(/ /g, '-');
+    const stream = await streamVideo(episodeSource, {
+        quality: req.query.quality,
+        range: req.headers.range,
+    });
+
+    if (!stream) {
+        return res.status(404).json({ error: "video not found for this episode" });
+    }
+
+    res.status(stream.status);
+    if (stream.contentType) res.set("content-type", stream.contentType);
+    if (stream.contentLength) res.set("content-length", stream.contentLength);
+    if (stream.contentRange) res.set("content-range", stream.contentRange);
+    if (stream.acceptRanges) res.set("accept-ranges", stream.acceptRanges);
+    if (stream.body) Readable.fromWeb(stream.body).pipe(res);
+    else res.end();
 });
 
 

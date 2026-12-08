@@ -1,0 +1,78 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const streamVideo = require("../src/scraping/streamVideo");
+
+const episodeHtml = `
+<div class="player"><iframe src="https://www.blogger.com/video.g?token=TESTTOKEN123"></iframe></div>
+`;
+
+const bloggerHtml = String.raw`
+<script>
+var data = ["&quot;https://rr4---sn-abc.googlevideo.com/videoplayback?expire\\u003d1796716935\\u0026itag\\u003d22\\u0026mime\\u003dvideo/mp4\\u0026dur\\u003d1420.132\\u0026sig\\u003dAAA&quot;", "&quot;https://rr4---sn-abc.googlevideo.com/videoplayback?expire\\u003d1796716935\\u0026itag\\u003d18\\u0026mime\\u003dvideo/mp4\\u0026dur\\u003d1420.132\\u0026sig\\u003dBBB&quot;"];
+</script>
+`;
+
+function stubFetch(episode, blogger, capture) {
+    const originalFetch = global.fetch;
+    global.fetch = async (url, options = {}) => {
+        if (String(url).includes("googlevideo.com")) {
+            if (capture) {
+                capture.videoUrl = String(url);
+                capture.videoHeaders = options.headers || {};
+            }
+            return {
+                status: 206,
+                headers: {
+                    get: (name) =>
+                        ({
+                            "content-type": "video/mp4",
+                            "content-length": "1024",
+                            "content-range": "bytes 0-1023/14201234",
+                            "accept-ranges": "bytes",
+                        })[name.toLowerCase()] || null,
+                },
+                body: "fake-video-bytes",
+            };
+        }
+        const html = String(url).includes("blogger.com") ? blogger : episode;
+        return { text: async () => html };
+    };
+    return () => { global.fetch = originalFetch; };
+}
+
+test("streamVideo returns the 720p stream by default and forwards the range", async () => {
+    const capture = {};
+    const restore = stubFetch(episodeHtml, bloggerHtml, capture);
+    try {
+        const result = await streamVideo("psyren-episodio-7", { range: "bytes=0-1023" });
+        assert.equal(result.status, 206);
+        assert.equal(result.contentType, "video/mp4");
+        assert.equal(result.contentRange, "bytes 0-1023/14201234");
+        assert.equal(result.body, "fake-video-bytes");
+        assert.match(capture.videoUrl, /itag=22/);
+        assert.equal(capture.videoHeaders.range, "bytes=0-1023");
+    } finally {
+        restore();
+    }
+});
+
+test("streamVideo picks the requested quality", async () => {
+    const capture = {};
+    const restore = stubFetch(episodeHtml, bloggerHtml, capture);
+    try {
+        const result = await streamVideo("psyren-episodio-7", { quality: "360p" });
+        assert.equal(result.status, 206);
+        assert.match(capture.videoUrl, /itag=18/);
+    } finally {
+        restore();
+    }
+});
+
+test("streamVideo returns null when the episode has no player", async () => {
+    const restore = stubFetch("<html><body><p>no player here</p></body></html>", bloggerHtml);
+    try {
+        assert.equal(await streamVideo("psyren-episodio-7"), null);
+    } finally {
+        restore();
+    }
+});

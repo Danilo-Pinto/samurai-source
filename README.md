@@ -177,6 +177,18 @@ GET http://localhost:3333/video/psyren-episodio-7
 
 > The video links are signed and time-limited: use them right away. Returns `404` when the episode has no video player.
 
+### `/video/:source/watch`
+
+Streams the episode video through the API (for example, to play it in a `<video>` tag). Use this instead of opening the direct links above: those links are signed for the server's IP address and a browser on another machine or network gets `403` from Google. Accepts an optional `?quality=720p` (default) or `?quality=360p`, and forwards `Range` requests so the player can seek.
+
+**Request Example:**
+```
+GET http://localhost:3333/video/psyren-episodio-7/watch
+GET http://localhost:3333/video/psyren-episodio-7/watch?quality=360p
+```
+
+**Response:** the MP4 video bytes (`video/mp4`, `206 Partial Content` when a `Range` is sent).
+
 ## Credits
 
 Data for Samurai Source is sourced from [animesonlinecc.to](https://animesonlinecc.to). Special thanks to the team at Anime Online CC for their extensive and up-to-date anime database.
