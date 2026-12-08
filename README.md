@@ -15,6 +15,7 @@
 - Anime search by name
 - Episode lists per anime
 - Direct MP4 video links (720p and 360p) per episode
+- Ready-to-open `watch` link on every episode in the episode lists
 
 ## Requirements
 
@@ -47,13 +48,13 @@ To get started with the Samurai Source API, follow these steps:
 
 ## Endpoints
 
-### `/episodes`
+### `/episodios`
 
-Returns the latest released episodes.
+Returns the latest released episodes. Each episode carries a `watch` link pointing back at this API, ready to open in a browser or `<video>` tag.
 
 **Request Example:**
 ```
-GET http://localhost:3333/episodes
+GET http://localhost:3333/episodios
 ```
 
 **Response Example:**
@@ -61,7 +62,9 @@ GET http://localhost:3333/episodes
 [
   {
     "url": "https://animesonlinecc.to/wp-content/uploads/2024/09/4PujGDMsmKPDO4bObWK2ieIj8s0-300x170.jpg",
-    "name": "Hazurewaku no “Joutai Ijou Skill” de Saikyou ni Natta Ore ga Subete wo Juurin suru made Episodio 9"
+    "name": "Psyren Episodio 7",
+    "slug": "psyren-episodio-7",
+    "watch": "http://localhost:3333/video/psyren-episodio-7/watch"
   },
   ...
 ]
@@ -140,19 +143,35 @@ GET http://localhost:3333/anime/golden%20time
 [
   {
     "image": "https://animesonlinecc.to/wp-content/uploads/2020/02/xWnUHvv5sCZtrP9TAyZ8blOedYq-300x170.jpg",
-    "episode": "Ep - 1 Episode 1 Oct. 04, 2013"
+    "episodio": "Ep - 1 Episode 1 Oct. 04, 2013",
+    "slug": "golden-time-episodio-1",
+    "watch": "http://localhost:3333/video/golden-time-episodio-1/watch"
   },
   ...
 ]
 ```
 
-### `/video/:source`
+Each episode carries a `watch` link pointing back at this API, ready to open.
+
+### `/video/:name/:episode/watch`
+
+Streams the episode video through the API (for example, to play it in a `<video>` tag) — just the anime name and the episode number. The name may contain spaces, capitals and accents; the episode number is never zero-padded. Accepts an optional `?quality=720p` (default) or `?quality=360p`, and forwards `Range` requests so the player can seek.
+
+**Request Example:**
+```
+GET http://localhost:3333/video/golden-time/1/watch
+GET http://localhost:3333/video/golden-time/1/watch?quality=360p
+```
+
+**Response:** the MP4 video bytes (`video/mp4`, `206 Partial Content` when a `Range` is sent). Returns `404` when the episode has no video player.
+
+### `/video/:name/:episode`
 
 Returns the direct video files (MP4) for a specific episode, one per quality.
 
 **Request Example:**
 ```
-GET http://localhost:3333/video/psyren-episodio-7
+GET http://localhost:3333/video/golden-time/1
 ```
 
 **Response Example:**
@@ -175,29 +194,16 @@ GET http://localhost:3333/video/psyren-episodio-7
 ]
 ```
 
-> The video links are signed and time-limited: use them right away. Returns `404` when the episode has no video player.
+> The direct links are signed for the server's IP address and time-limited: a browser on another machine or network gets `403` from Google. To watch in a browser, use the `/watch` route above instead. Returns `404` when the episode has no video player.
 
-### `/video/:source/watch`
+### `/video/:source/watch` and `/video/:source`
 
-Streams the episode video through the API (for example, to play it in a `<video>` tag). Use this instead of opening the direct links above: those links are signed for the server's IP address and a browser on another machine or network gets `403` from Google. Accepts an optional `?quality=720p` (default) or `?quality=360p`, and forwards `Range` requests so the player can seek.
+Alternative form of the two routes above, using the full episode slug (the last part of the episode URL on the origin site, e.g. `psyren-episodio-7`) instead of name + episode number. This is the form used by the `watch` links in the episode lists.
 
 **Request Example:**
 ```
 GET http://localhost:3333/video/psyren-episodio-7/watch
-GET http://localhost:3333/video/psyren-episodio-7/watch?quality=360p
-```
-
-**Response:** the MP4 video bytes (`video/mp4`, `206 Partial Content` when a `Range` is sent).
-
-### `/video/:name/:episode` and `/video/:name/:episode/watch`
-
-Same as the two routes above, but with just the anime name and the episode number instead of the full episode slug. The name may contain spaces, capitals and accents; the episode number is never zero-padded.
-
-**Request Example:**
-```
-GET http://localhost:3333/video/golden-time/1
-GET http://localhost:3333/video/golden-time/1/watch
-GET http://localhost:3333/video/golden-time/1/watch?quality=360p
+GET http://localhost:3333/video/psyren-episodio-7
 ```
 
 ## Credits
