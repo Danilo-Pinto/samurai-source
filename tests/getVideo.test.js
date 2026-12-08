@@ -208,3 +208,26 @@ test("getVideo does not fetch the backup player when the first one works", async
         restore();
     }
 });
+
+test("getVideo finds the mp4 entry behind a non-mp4 entry in the player page", async () => {
+    // Regression test: the real player page lists entries back to back,
+    // wrapped in &quot;. Matching URLs on the raw page swallowed every
+    // entry into one greedy match, so when the first entry was itag 13
+    // (video/3gpp, not MP4) the itag 18 MP4 behind it was lost and the
+    // episode wrongly answered "video not found"
+    // (darling-in-the-franxx-episodio-1, seen live).
+    const mixedHtml = String.raw`
+<script>
+var data = [[&quot;https://rr1---sn-x.googlevideo.com/videoplayback?expire\u003d123\u0026itag\u003d13\u0026mime\u003dvideo/3gpp\u0026dur\u003d1420.1\u0026sig\u003dAAA&quot;,[13]],[&quot;https://rr1---sn-x.googlevideo.com/videoplayback?expire\u003d123\u0026itag\u003d18\u0026mime\u003dvideo/mp4\u0026dur\u003d1420.1\u0026sig\u003dBBB&quot;,[18]]];
+</script>
+`;
+    const restore = stubFetch(episodeHtml, mixedHtml);
+    try {
+        const result = await getVideo("darling-in-the-franxx-episodio-1", "https://example.com/episodio/darling-in-the-franxx-episodio-1");
+        assert.equal(result.length, 1);
+        assert.equal(result[0].quality, "360p");
+        assert.equal(result[0].itag, 18);
+    } finally {
+        restore();
+    }
+});

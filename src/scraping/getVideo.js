@@ -37,14 +37,22 @@ function decodeEscapes(str) {
 
 function extractVideos(bloggerHtml) {
     const byItag = new Map();
-    for (const match of bloggerHtml.matchAll(VIDEO_URL_RE)) {
-        // The URL ends at the closing quote (from &quot;), a bracket or
-        // whitespace. A comma does NOT end it: Google's signed URLs can
-        // contain one, e.g. met=1796688135,&mh=_v — splitting on it would
-        // cut the URL before mime= and dur=. A trailing backslash is also
-        // stripped: the page ends some URLs with \\ before the closing
-        // quote, which decodes to a stray "\" after the base64 padding.
-        const url = decodeEscapes(match[0]).split(/["'\]\s]/)[0].replace(/\\+$/, "");
+    // Decode the whole page first, then match. Matching on the raw page is
+    // greedy in the wrong place: URLs are wrapped in &quot;...&quot;, and
+    // the raw match does not stop at &quot;, so it swallows the following
+    // entries into one giant match. When the first entry is not an MP4
+    // (e.g. itag 13, video/3gpp) the real MP4 entry behind it is lost
+    // (seen live on darling-in-the-franxx-episodio-1). After decoding,
+    // &quot; is a real quote and each URL matches separately.
+    const decodedHtml = decodeEscapes(bloggerHtml);
+    for (const match of decodedHtml.matchAll(VIDEO_URL_RE)) {
+        // The URL ends at the closing quote, a bracket or whitespace. A
+        // comma does NOT end it: Google's signed URLs can contain one,
+        // e.g. met=1796688135,&mh=_v — splitting on it would cut the URL
+        // before mime= and dur=. A trailing backslash is also stripped:
+        // the page ends some URLs with \\ before the closing quote, which
+        // decodes to a stray "\" after the base64 padding.
+        const url = match[0].split(/["'\]\s]/)[0].replace(/\\+$/, "");
         if (!url.startsWith("https://") || !url.includes("videoplayback")) continue;
         if (!url.includes("mime=video/mp4")) continue;
         const itag = Number((url.match(/itag=(\d+)/) || [])[1]);
