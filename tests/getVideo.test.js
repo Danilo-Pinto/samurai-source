@@ -138,3 +138,73 @@ test("getVideo asks as a browser, not as bare Node fetch", async () => {
         restore();
     }
 });
+
+// Some episodes embed a backup player because the first upload was removed:
+// the dead player's page loads but has no video URLs, the second one works
+// (seen live on darling-in-the-franxx-episodio-1).
+const twoPlayersHtml = `
+<div class="player"><iframe src="https://www.blogger.com/video.g?token=DEADTOKEN"></iframe></div>
+<div class="player"><iframe src="https://www.blogger.com/video.g?token=ALIVETOKEN"></iframe></div>
+`;
+
+const deadPlayerHtml = `<html><body><div class="error">Video unavailable</div></body></html>`;
+
+function stubFetchByToken(episode, playersByToken, fetchedTokens) {
+    const originalFetch = global.fetch;
+    global.fetch = async (url) => {
+        const text = String(url);
+        if (!text.includes("blogger.com")) return { text: async () => episode };
+        const token = (text.match(/token=([A-Za-z0-9_-]+)/) || [])[1];
+        if (fetchedTokens) fetchedTokens.push(token);
+        return { text: async () => playersByToken[token] || deadPlayerHtml };
+    };
+    return () => { global.fetch = originalFetch; };
+}
+
+test("getVideo tries the next player when the first one is dead", async () => {
+    const fetchedTokens = [];
+    const restore = stubFetchByToken(
+        twoPlayersHtml,
+        { DEADTOKEN: deadPlayerHtml, ALIVETOKEN: bloggerHtml },
+        fetchedTokens
+    );
+    try {
+        const result = await getVideo("darling-in-the-franxx-episodio-1", "https://example.com/episodio/darling-in-the-franxx-episodio-1");
+        assert.equal(result.length, 2);
+        assert.equal(result[0].quality, "720p");
+        assert.deepEqual(fetchedTokens, ["DEADTOKEN", "ALIVETOKEN"]);
+    } finally {
+        restore();
+    }
+});
+
+test("getVideo returns an empty list when every player is dead", async () => {
+    const restore = stubFetchByToken(twoPlayersHtml, {
+        DEADTOKEN: deadPlayerHtml,
+        ALIVETOKEN: deadPlayerHtml,
+    });
+    try {
+        assert.deepEqual(
+            await getVideo("golden-time-episodio-1", "https://example.com/episodio/golden-time-episodio-1"),
+            []
+        );
+    } finally {
+        restore();
+    }
+});
+
+test("getVideo does not fetch the backup player when the first one works", async () => {
+    const fetchedTokens = [];
+    const restore = stubFetchByToken(
+        twoPlayersHtml,
+        { DEADTOKEN: bloggerHtml, ALIVETOKEN: bloggerHtml },
+        fetchedTokens
+    );
+    try {
+        const result = await getVideo("darling-in-the-franxx-episodio-1", "https://example.com/episodio/darling-in-the-franxx-episodio-1");
+        assert.equal(result.length, 2);
+        assert.deepEqual(fetchedTokens, ["DEADTOKEN"]);
+    } finally {
+        restore();
+    }
+});

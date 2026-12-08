@@ -1,11 +1,15 @@
 const cheerio = require("cheerio");
 const { episodio } = require("../config/config");
 
-// The episode page embeds a single Blogger player iframe. Its src is a
+// The episode page embeds one or more Blogger player iframes. Each src is a
 // https://www.blogger.com/video.g?token=... URL. That page is an HTML player
 // whose data contains the direct video files hosted on googlevideo.com
 // (videoplayback URLs, signed and time-limited), one per quality.
-const BLOGGER_VIDEO_RE = /(?:https?:)?\/\/(?:www\.)?blogger\.com\/video\.g\?token=[A-Za-z0-9_-]+/;
+// Some episodes list a backup player because the first upload was removed:
+// its player page loads but contains no video URLs, while a later player on
+// the same page still works (seen live on darling-in-the-franxx-episodio-1).
+// So every player is tried in page order until one yields video links.
+const BLOGGER_VIDEO_RE = /(?:https?:)?\/\/(?:www\.)?blogger\.com\/video\.g\?token=[A-Za-z0-9_-]+/g;
 const VIDEO_URL_RE = /https:\/\/[a-z0-9-]+\.googlevideo\.com\/videoplayback\?[^"'<>\s]*/g;
 
 // Standard Google itags for MP4 files.
@@ -68,13 +72,30 @@ module.exports = async function getVideo(episodeSource, url = episodio + episode
     const html = await (await fetch(pageUrl, FETCH_OPTIONS)).text();
     const $ = cheerio.load(html);
 
-    let playerUrl = $('iframe[src*="blogger.com/video.g"]').attr("src");
-    if (!playerUrl) {
-        const found = html.match(BLOGGER_VIDEO_RE);
-        playerUrl = found ? found[0] : null;
-    }
-    if (!playerUrl) return [];
+    // Players in page order, deduplicated. The raw-HTML scan is a fallback
+    // for players the DOM query misses (e.g. an iframe without src, with
+    // the URL only present in a script).
+    const playerUrls = [];
+    const seen = new Set();
+    const addPlayer = (raw) => {
+        if (!raw) return;
+        const playerUrl = normalizePlayerUrl(raw);
+        if (seen.has(playerUrl)) return;
+        seen.add(playerUrl);
+        playerUrls.push(playerUrl);
+    };
+    $('iframe[src*="blogger.com/video.g"]').each((_, el) => addPlayer($(el).attr("src")));
+    for (const found of html.matchAll(BLOGGER_VIDEO_RE)) addPlayer(found[0]);
 
-    const playerHtml = await (await fetch(normalizePlayerUrl(playerUrl), FETCH_OPTIONS)).text();
-    return extractVideos(playerHtml);
+    for (const playerUrl of playerUrls) {
+        try {
+            const playerHtml = await (await fetch(playerUrl, FETCH_OPTIONS)).text();
+            const videos = extractVideos(playerHtml);
+            if (videos.length > 0) return videos;
+        } catch {
+            // A player that fails to load is treated like a dead one:
+            // fall through to the next player on the page.
+        }
+    }
+    return [];
 };
