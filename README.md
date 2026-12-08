@@ -6,175 +6,91 @@
 ![Express](assets/badges/express.svg)
 ![Cheerio](assets/badges/cheerio.svg)
 
-**Samurai Source** is a REST API for anime data, built with Node.js, Express and Cheerio (web scraping). It provides up-to-date data on episodes and anime types, anime search, and direct MP4 video links for each episode.
+**Samurai Source** is a REST API for anime data, built with Node.js, Express and Cheerio (web scraping): latest episodes, genres, search, episode lists and direct MP4 video links — plus a `/watch` route that streams the episode through the API so it plays in any browser.
+
+## Quick start
+
+With Docker (recommended — runs the same everywhere):
+
+```bash
+docker compose up --build
+```
+
+Or with Node.js 18+:
+
+```bash
+git clone https://github.com/Danilo-Pinto/samurai-source.git
+cd samurai-source
+npm install
+npm start
+```
+
+Either way the API listens on `http://localhost:3333` (override with the `PORT` environment variable). Try it:
+
+```bash
+curl http://localhost:3333/episodios
+curl http://localhost:3333/search/golden+time
+```
+
+Then open `http://localhost:3333/video/psyren/7/watch` in a browser and the episode plays.
 
 ## Features
 
-- Latest released episodes
-- Anime genres and browsing by type
-- Anime search by name
-- Episode lists per anime
-- Direct MP4 video links (720p and 360p) per episode
+- Latest episodes, genres, browsing by genre, search by name, episode lists per anime
+- Direct MP4 links per episode (720p and 360p when available)
+- `/watch` streaming proxy with `Range` support (seeking works) and one automatic retry when the signed link is rejected
 - Ready-to-open `watch` link on every episode in the episode lists
-
-## Requirements
-
-- Node.js (v18 or higher)
-- npm (or yarn)
-
-## Installation
-
-To get started with the Samurai Source API, follow these steps:
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Danilo-Pinto/samurai-source.git
-   ```
-
-2. **Navigate to the project directory:**
-   ```bash
-   cd samurai-source
-   ```
-
-3. **Install the dependencies:**
-   ```bash
-   npm install
-   ```
-
-4. **Start the server:**
-   ```bash
-   npm start
-   ```
+- Backup players: when an episode's first video upload is dead, the next player on the page is tried
+- In-memory cache (data routes 10 min, video links 1 h) so repeated requests don't re-scrape the origin site
+- 42 automated tests, CI on every push
 
 ## Endpoints
 
-### `/episodios`
+| Route | What it returns |
+| --- | --- |
+| `GET /episodios` | Latest released episodes, each with `slug` and `watch` link |
+| `GET /types` | All anime genres accepted by the API |
+| `GET /type/:genre` | Animes of a genre, e.g. `/type/comedia` |
+| `GET /search/:name` | Animes matching a name, e.g. `/search/golden+time` |
+| `GET /anime/:slug` | Episode list of an anime, each with `slug` and `watch` link |
+| `GET /video/:name/:episode/watch` | Streams the episode video (`?quality=720p` default, or `360p`) |
+| `GET /video/:name/:episode` | Direct MP4 links for the episode, one per quality |
+| `GET /video/:slug/watch` · `GET /video/:slug` | Same two video routes using the full episode slug, e.g. `psyren-episodio-7` |
 
-Returns the latest released episodes. Each episode carries a `watch` link pointing back at this API, ready to open in a browser or `<video>` tag.
+Errors are JSON: `400` for an invalid episode number, `404` when the anime or video is not found, e.g. `{"error":"video not found for this episode"}`.
 
-**Request Example:**
-```
-GET http://localhost:3333/episodios
-```
+### Episode lists
 
-**Response Example:**
-```json
-[
-  {
-    "url": "https://animesonlinecc.to/wp-content/uploads/2024/09/4PujGDMsmKPDO4bObWK2ieIj8s0-300x170.jpg",
-    "name": "Psyren Episodio 7",
-    "slug": "psyren-episodio-7",
-    "watch": "http://localhost:3333/video/psyren-episodio-7/watch"
-  },
-  ...
-]
-```
+`GET /episodios` and `GET /anime/:slug` return episodes carrying a `watch` link that points back at this API, ready to open in a browser or `<video>` tag:
 
-### `/types`
-
-Lists all anime types accepted by the API.
-
-**Request Example:**
-```
-GET http://localhost:3333/types
-```
-
-**Response Example:**
-```json
-[
-  "Action",
-  "Martial Arts",
-  "Adventure",
-  "Comedy",
-  ...
-]
-```
-
-### `/type/:source`
-
-Returns animes of a specific type.
-
-**Request Example:**
-```
-GET http://localhost:3333/type/adventure
-```
-
-**Response Example:**
-```json
-[
-  {
-    "url": "https://animesonlinecc.to/wp-content/uploads/2024/07/iuo2jor1Hya3bT1imNxEScgoh5o-185x278.jpg",
-    "name": "Bye Bye, Earth"
-  },
-  ...
-]
-```
-
-### `/search/:source`
-
-Searches for animes by name.
-
-**Request Example:**
-```
-GET http://localhost:3333/search/golden%20time
-```
-
-**Response Example:**
-```json
-[
-  {
-    "url": "https://animesonlinecc.to/wp-content/uploads/2020/02/qp4eHCZMR14dtubvzr67PZqH5fa-185x278.jpg",
-    "name": "Golden Time"
-  }
-]
-```
-
-### `/anime/:source`
-
-Fetches detailed information about episodes of a specific anime.
-
-**Request Example:**
-```
-GET http://localhost:3333/anime/golden%20time
-```
-
-**Response Example:**
 ```json
 [
   {
     "image": "https://animesonlinecc.to/wp-content/uploads/2020/02/xWnUHvv5sCZtrP9TAyZ8blOedYq-300x170.jpg",
-    "episodio": "Ep - 1 Episode 1 Oct. 04, 2013",
+    "episodio": "Ep - 1 Episodio 1 Oct. 04, 2013",
     "slug": "golden-time-episodio-1",
     "watch": "http://localhost:3333/video/golden-time-episodio-1/watch"
-  },
-  ...
+  }
 ]
 ```
 
-Each episode carries a `watch` link pointing back at this API, ready to open.
+The `watch` URL follows the host you requested through, so it works on `localhost`, a LAN IP or a public demo domain without configuration.
 
-### `/video/:name/:episode/watch`
+### Watching a video
 
-Streams the episode video through the API (for example, to play it in a `<video>` tag) — just the anime name and the episode number. The name may contain spaces, capitals and accents; the episode number is never zero-padded. Accepts an optional `?quality=720p` (default) or `?quality=360p`, and forwards `Range` requests so the player can seek.
+`GET /video/:name/:episode/watch` streams the episode through the API — just the anime name and the episode number. The name may contain spaces, capitals and accents; the episode number is never zero-padded:
 
-**Request Example:**
 ```
-GET http://localhost:3333/video/golden-time/1/watch
-GET http://localhost:3333/video/golden-time/1/watch?quality=360p
-```
-
-**Response:** the MP4 video bytes (`video/mp4`, `206 Partial Content` when a `Range` is sent). Returns `404` when the episode has no video player.
-
-### `/video/:name/:episode`
-
-Returns the direct video files (MP4) for a specific episode, one per quality.
-
-**Request Example:**
-```
-GET http://localhost:3333/video/golden-time/1
+GET http://localhost:3333/video/psyren/7/watch
+GET http://localhost:3333/video/psyren/7/watch?quality=360p
 ```
 
-**Response Example:**
+The response is the MP4 bytes (`video/mp4`, `206 Partial Content` when a `Range` header is sent). If the requested quality doesn't exist for that episode, the best available one is served instead.
+
+### Direct video links
+
+`GET /video/:name/:episode` returns the direct MP4 files, one per quality:
+
 ```json
 [
   {
@@ -194,38 +110,21 @@ GET http://localhost:3333/video/golden-time/1
 ]
 ```
 
-> The direct links are signed for the server's IP address and time-limited: a browser on another machine or network gets `403` from Google. To watch in a browser, use the `/watch` route above instead. Returns `404` when the episode has no video player.
+> The direct links are signed for the server's IP address and time-limited: a browser on another machine or network gets `403` from Google. To watch in a browser, use the `/watch` route instead — the API fetches the video from the same IP that signed the link and streams it back.
 
-### `/video/:source/watch` and `/video/:source`
+### Genres and search
 
-Alternative form of the two routes above, using the full episode slug (the last part of the episode URL on the origin site, e.g. `psyren-episodio-7`) instead of name + episode number. This is the form used by the `watch` links in the episode lists.
+`GET /types` lists the genres (in Portuguese, as on the origin site): `["Ação", "Artes Marciais", "Aventura", "Comédia", ...]`. Use the genre slug without accents in `/type/:genre`, e.g. `/type/comedia`, `/type/acao`. Search and browse routes return `url` (poster) and `name` per anime.
 
-**Request Example:**
+## Development
+
+```bash
+npm test        # 42 tests, Node's built-in test runner
+npm start       # API on http://localhost:3333
 ```
-GET http://localhost:3333/video/psyren-episodio-7/watch
-GET http://localhost:3333/video/psyren-episodio-7
-```
 
-## Credits
+The scrapers live in `src/scraping/`, one file per route family; `index.js` wires them to Express with the cache and the `watch` links.
 
-Data for Samurai Source is sourced from [animesonlinecc.to](https://animesonlinecc.to). Special thanks to the team at Anime Online CC for their extensive and up-to-date anime database.
+## Credits and license
 
-## Contributing
-
-Contributions are welcome! If you want to help improve Samurai Source, please follow these steps:
-
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature/new-feature`).
-3. Make your changes and commit (`git commit -am 'Add new feature'`).
-4. Push the branch to the remote repository (`git push origin feature/new-feature`).
-5. Open a pull request.
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-If you have any questions or suggestions, feel free to open an issue or contact the maintainers. Enjoy Samurai Source!
-
----
+Data is sourced from [animesonlinecc.to](https://animesonlinecc.to). Licensed under the [MIT License](LICENSE). Contributions and issues are welcome.
