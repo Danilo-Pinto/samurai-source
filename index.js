@@ -6,6 +6,7 @@ const searchAnime = require("./src/scraping/searchAnime");
 const getVideo = require("./src/scraping/getVideo");
 const streamVideo = require("./src/scraping/streamVideo");
 const { episodeSlug } = require("./src/episodeSlug");
+const { withWatchLinks } = require("./src/watchLinks");
 const cache = require("./src/cache");
 
 const express = require("express");
@@ -22,7 +23,7 @@ app.get("/anime/:source", async  (req, res ) => {
     const animeInfo = await cache.remember(`anime:${animeSource}`, DATA_TTL_MS, () => getAnime(animeSource));
 
     if(animeInfo[0]){
-        return res.json(animeInfo);
+        return res.json(withWatchLinks(animeInfo, `${req.protocol}://${req.get("host")}`));
     }
 
     return res.status(404).send();
@@ -58,7 +59,7 @@ app.get("/types", async  (req, res ) => {
 
 app.get("/episodios", async  (req, res ) => {
     const episodios = await cache.remember("episodios", DATA_TTL_MS, () => getEpisodios());
-    return res.json(episodios);
+    return res.json(withWatchLinks(episodios, `${req.protocol}://${req.get("host")}`));
 });
 
 async function sendVideoLinks(episodeSource, res) {
