@@ -138,6 +138,37 @@ GET http://localhost:3333/anime/golden%20time
 ]
 ```
 
+### `/video/:source`
+
+Returns the direct video files (MP4) for a specific episode, one per quality.
+
+**Request Example:**
+```
+GET http://localhost:3333/video/psyren-episodio-7
+```
+
+**Response Example:**
+```json
+[
+  {
+    "quality": "720p",
+    "itag": 22,
+    "mime": "video/mp4",
+    "duration": 1420.132,
+    "url": "https://rr4---sn-abc.googlevideo.com/videoplayback?expire=1796716935&itag=22&mime=video/mp4&dur=1420.132&sig=AAA"
+  },
+  {
+    "quality": "360p",
+    "itag": 18,
+    "mime": "video/mp4",
+    "duration": 1420.132,
+    "url": "https://rr4---sn-abc.googlevideo.com/videoplayback?expire=1796716935&itag=18&mime=video/mp4&dur=1420.132&sig=BBB"
+  }
+]
+```
+
+> The video links are signed and time-limited: use them right away. Returns `404` when the episode has no video player.
+
 ## Credits
 
 Data for Samurai Source is sourced from [animesonlinecc.to](https://animesonlinecc.to). Special thanks to the team at Anime Online CC for their extensive and up-to-date anime database.

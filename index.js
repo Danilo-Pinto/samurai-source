@@ -3,6 +3,7 @@ const getEpisodios = require("./src/scraping/getEpisodios");
 const getAnimeTypes = require("./src/scraping/getAnimeTypes");
 const getListByType = require("./src/scraping/getListByType");
 const searchAnime = require("./src/scraping/searchAnime");
+const getVideo = require("./src/scraping/getVideo");
 
 const express = require("express");
 const app = express();
@@ -50,6 +51,17 @@ app.get("/types", async  (req, res ) => {
 app.get("/episodios", async  (req, res ) => {
     const episodios = await getEpisodios();
     return res.json(episodios);
+});
+
+app.get("/video/:source", async (req,res) => {
+    const episodeSource = req.params.source.replace(/ /g, '-');
+    const videos = await getVideo(episodeSource);
+
+    if(videos[0]){
+        return res.json(videos);
+    }
+
+    return res.status(404).send();
 });
 
 
