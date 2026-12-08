@@ -22,4 +22,12 @@ function episodeSlug(name, episode) {
     return `${anime}-episodio-${number}`;
 }
 
-module.exports = { episodeSlug, slugifyName };
+// Extracts the slug from an origin episode URL, absolute or relative:
+//   https://animesonlinecc.to/episodio/golden-time-episodio-1/ -> golden-time-episodio-1
+function slugFromEpisodeUrl(url) {
+    if (!url) return null;
+    const match = String(url).match(/(?:^|\/)episodio\/([^/?#]+)/);
+    return match ? match[1] : null;
+}
+
+module.exports = { episodeSlug, slugifyName, slugFromEpisodeUrl };

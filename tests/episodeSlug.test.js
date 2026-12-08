@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { episodeSlug } = require("../src/episodeSlug");
+const { episodeSlug, slugFromEpisodeUrl } = require("../src/episodeSlug");
 
 test("builds the origin slug from name and episode number", () => {
     assert.equal(episodeSlug("golden-time", 1), "golden-time-episodio-1");
@@ -32,4 +32,22 @@ test("rejects invalid name or episode", () => {
     assert.equal(episodeSlug("golden-time", -1), null);
     assert.equal(episodeSlug("golden-time", "abc"), null);
     assert.equal(episodeSlug("golden-time", 1.5), null);
+});
+
+test("extracts the slug from origin episode URLs", () => {
+    assert.equal(
+        slugFromEpisodeUrl("https://animesonlinecc.to/episodio/golden-time-episodio-1/"),
+        "golden-time-episodio-1"
+    );
+    assert.equal(slugFromEpisodeUrl("episodio/psyren-episodio-7/"), "psyren-episodio-7");
+    assert.equal(
+        slugFromEpisodeUrl("https://animesonlinecc.to/episodio/psyren-episodio-7"),
+        "psyren-episodio-7"
+    );
+});
+
+test("returns null when the URL has no episode slug", () => {
+    assert.equal(slugFromEpisodeUrl(undefined), null);
+    assert.equal(slugFromEpisodeUrl(""), null);
+    assert.equal(slugFromEpisodeUrl("https://animesonlinecc.to/anime/golden-time/"), null);
 });

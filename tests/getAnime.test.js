@@ -4,12 +4,12 @@ const getAnime = require("../src/scraping/getAnime");
 
 const fixtureHtml = `
 <ul class="episodios">
-  <li><img src="https://example.com/ep1.jpg">Ep - 1 Episode 1 Oct. 04, 2013</li>
-  <li><img src="https://example.com/ep2.jpg">Ep - 2 Episode 2 Oct. 11, 2013</li>
+  <li><a href="https://animesonlinecc.to/episodio/golden-time-episodio-1/"><img src="https://example.com/ep1.jpg">Ep - 1 Episode 1 Oct. 04, 2013</a></li>
+  <li><a href="https://animesonlinecc.to/episodio/golden-time-episodio-2/"><img src="https://example.com/ep2.jpg">Ep - 2 Episode 2 Oct. 11, 2013</a></li>
 </ul>
 `;
 
-test("getAnime parses episode image and title from the episode list", async () => {
+test("getAnime parses episode image, title and slug from the episode list", async () => {
     const originalFetch = global.fetch;
     const capture = {};
     global.fetch = async (url) => {
@@ -20,8 +20,8 @@ test("getAnime parses episode image and title from the episode list", async () =
         const result = await getAnime("golden-time");
         assert.equal(capture.url, "https://animesonlinecc.to/anime/golden-time");
         assert.deepEqual(result, [
-            { image: "https://example.com/ep1.jpg", episodio: "Ep - 1 Episode 1 Oct. 04, 2013" },
-            { image: "https://example.com/ep2.jpg", episodio: "Ep - 2 Episode 2 Oct. 11, 2013" },
+            { image: "https://example.com/ep1.jpg", episodio: "Ep - 1 Episode 1 Oct. 04, 2013", slug: "golden-time-episodio-1" },
+            { image: "https://example.com/ep2.jpg", episodio: "Ep - 2 Episode 2 Oct. 11, 2013", slug: "golden-time-episodio-2" },
         ]);
     } finally {
         global.fetch = originalFetch;
