@@ -65,5 +65,6 @@ app.get("/video/:source", async (req,res) => {
 });
 
 
-app.listen(3333, () => console.log("Running in port 3333"))
+const PORT = process.env.PORT || 3333;
+app.listen(PORT, () => console.log(`Running in port ${PORT}`))
 
