@@ -1,5 +1,6 @@
 const cheerio = require("cheerio");
 const { episodio } = require("../config/config");
+const { fetchHtml } = require("../http");
 
 // The episode page embeds one or more Blogger player iframes. Each src is a
 // https://www.blogger.com/video.g?token=... URL. That page is an HTML player
@@ -15,15 +16,6 @@ const VIDEO_URL_RE = /https:\/\/[a-z0-9-]+\.googlevideo\.com\/videoplayback\?[^"
 // Standard Google itags for MP4 files.
 const ITAG_QUALITY = { 18: "360p", 22: "720p" };
 
-// The source site blocks requests with a bare Node fetch user agent, so we
-// ask as a regular browser.
-const FETCH_OPTIONS = {
-    headers: {
-        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "accept-language": "en-US,en;q=0.9",
-    },
-};
 
 function decodeEscapes(str) {
     return str
@@ -77,7 +69,7 @@ function normalizePlayerUrl(playerUrl) {
 
 module.exports = async function getVideo(episodeSource, url = episodio + episodeSource) {
     const pageUrl = url.endsWith("/") ? url : `${url}/`;
-    const html = await (await fetch(pageUrl, FETCH_OPTIONS)).text();
+    const html = await fetchHtml(pageUrl);
     const $ = cheerio.load(html);
 
     // Players in page order, deduplicated. The raw-HTML scan is a fallback
@@ -97,7 +89,7 @@ module.exports = async function getVideo(episodeSource, url = episodio + episode
 
     for (const playerUrl of playerUrls) {
         try {
-            const playerHtml = await (await fetch(playerUrl, FETCH_OPTIONS)).text();
+            const playerHtml = await fetchHtml(playerUrl);
             const videos = extractVideos(playerHtml);
             if (videos.length > 0) return videos;
         } catch {

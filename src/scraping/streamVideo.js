@@ -1,4 +1,5 @@
 const getVideo = require("./getVideo");
+const { USER_AGENT, fetchStream } = require("../http");
 
 // The direct googlevideo URLs are signed for the IP that requested them:
 // opening one in a browser on another machine or network answers 403.
@@ -11,17 +12,18 @@ const getVideo = require("./getVideo");
 // answers 403 even to us. When that happens, fetch a fresh signed link
 // and try once more.
 const STREAM_HEADERS = {
-    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "user-agent": USER_AGENT,
     referer: "https://www.blogger.com/",
 };
 
-async function fetchVideo(episodeSource, quality, range) {
+async function fetchVideo(episodeSource, quality, range, signal) {
     const videos = await getVideo(episodeSource);
     const video = videos.find((v) => v.quality === quality) || videos[0];
     if (!video) return null;
 
-    const upstream = await fetch(video.url, {
+    const upstream = await fetchStream(video.url, {
         headers: { ...STREAM_HEADERS, ...(range ? { range } : {}) },
+        signal,
     });
 
     return {
@@ -34,8 +36,8 @@ async function fetchVideo(episodeSource, quality, range) {
     };
 }
 
-module.exports = async function streamVideo(episodeSource, { quality, range } = {}) {
-    const first = await fetchVideo(episodeSource, quality, range);
+module.exports = async function streamVideo(episodeSource, { quality, range, signal } = {}) {
+    const first = await fetchVideo(episodeSource, quality, range, signal);
     if (!first || first.status !== 403) return first;
 
     // Signed for a previous IP (or expired): discard this attempt and
@@ -43,5 +45,5 @@ module.exports = async function streamVideo(episodeSource, { quality, range } = 
     if (first.body && typeof first.body.cancel === "function") {
         try { await first.body.cancel(); } catch { /* already closed */ }
     }
-    return fetchVideo(episodeSource, quality, range);
+    return fetchVideo(episodeSource, quality, range, signal);
 };

@@ -5,7 +5,7 @@ const getAnimeTypes = require("../src/scraping/getAnimeTypes");
 test("getAnimeTypes returns the trimmed text of every paragraph", async () => {
     const originalFetch = global.fetch;
     global.fetch = async () => ({
-        text: async () => "<p> Action </p><p>Comedy</p><p>  Adventure  </p>",
+        ok: true, status: 200, text: async () => "<p> Action </p><p>Comedy</p><p>  Adventure  </p>",
     });
     try {
         assert.deepEqual(await getAnimeTypes(), ["Action", "Comedy", "Adventure"]);
@@ -16,7 +16,7 @@ test("getAnimeTypes returns the trimmed text of every paragraph", async () => {
 
 test("getAnimeTypes returns an empty list when the page has no paragraphs", async () => {
     const originalFetch = global.fetch;
-    global.fetch = async () => ({ text: async () => "<html><body></body></html>" });
+    global.fetch = async () => ({ ok: true, status: 200, text: async () => "<html><body></body></html>" });
     try {
         assert.deepEqual(await getAnimeTypes(), []);
     } finally {

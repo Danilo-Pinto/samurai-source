@@ -24,7 +24,7 @@ function stubFetch(episode, blogger, capture) {
             capture.options = options;
         }
         const html = String(url).includes("blogger.com") ? blogger : episode;
-        return { text: async () => html };
+        return { ok: true, status: 200, text: async () => html };
     };
     return () => { global.fetch = originalFetch; };
 }
@@ -153,10 +153,10 @@ function stubFetchByToken(episode, playersByToken, fetchedTokens) {
     const originalFetch = global.fetch;
     global.fetch = async (url) => {
         const text = String(url);
-        if (!text.includes("blogger.com")) return { text: async () => episode };
+        if (!text.includes("blogger.com")) return { ok: true, status: 200, text: async () => episode };
         const token = (text.match(/token=([A-Za-z0-9_-]+)/) || [])[1];
         if (fetchedTokens) fetchedTokens.push(token);
-        return { text: async () => playersByToken[token] || deadPlayerHtml };
+        return { ok: true, status: 200, text: async () => playersByToken[token] || deadPlayerHtml };
     };
     return () => { global.fetch = originalFetch; };
 }

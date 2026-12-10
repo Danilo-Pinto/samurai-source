@@ -1,9 +1,10 @@
 const cheerio = require("cheerio");
 const { episodio } = require("../config/config");
 const { slugFromEpisodeUrl } = require("../episodeSlug");
+const { fetchHtml } = require("../http");
 
 module.exports = async function getEpisodios(url=episodio) {
-    const html = await (await fetch(url)).text();
+    const html = await fetchHtml(url);
     const $ = cheerio.load(html);
 
     return $('.poster').map((i, elem) => {

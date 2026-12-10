@@ -35,7 +35,7 @@ function stubFetch(episode, blogger, capture) {
             };
         }
         const html = String(url).includes("blogger.com") ? blogger : episode;
-        return { text: async () => html };
+        return { ok: true, status: 200, text: async () => html };
     };
     return () => { global.fetch = originalFetch; };
 }
@@ -99,7 +99,7 @@ test("streamVideo retries once with a fresh link when Google answers 403", async
             };
         }
         const html = String(url).includes("blogger.com") ? bloggerHtml : episodeHtml;
-        return { text: async () => html };
+        return { ok: true, status: 200, text: async () => html };
     };
     try {
         const result = await streamVideo("psyren-episodio-7", { range: "bytes=0-1023" });
@@ -124,7 +124,7 @@ test("streamVideo does not retry on a non-403 failure", async () => {
             };
         }
         const html = String(url).includes("blogger.com") ? bloggerHtml : episodeHtml;
-        return { text: async () => html };
+        return { ok: true, status: 200, text: async () => html };
     };
     try {
         const result = await streamVideo("psyren-episodio-7");

@@ -14,7 +14,7 @@ test("getAnime parses episode image, title and slug from the episode list", asyn
     const capture = {};
     global.fetch = async (url) => {
         capture.url = url;
-        return { text: async () => fixtureHtml };
+        return { ok: true, status: 200, text: async () => fixtureHtml };
     };
     try {
         const result = await getAnime("golden-time");
@@ -30,7 +30,7 @@ test("getAnime parses episode image, title and slug from the episode list", asyn
 
 test("getAnime returns an empty list when the anime has no episodes", async () => {
     const originalFetch = global.fetch;
-    global.fetch = async () => ({ text: async () => "<html><body></body></html>" });
+    global.fetch = async () => ({ ok: true, status: 200, text: async () => "<html><body></body></html>" });
     try {
         assert.deepEqual(await getAnime("unknown-anime"), []);
     } finally {

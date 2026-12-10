@@ -14,7 +14,7 @@ function stubFetch(html, capture) {
     const originalFetch = global.fetch;
     global.fetch = async (url) => {
         if (capture) capture.url = url;
-        return { text: async () => html };
+        return { ok: true, status: 200, text: async () => html };
     };
     return () => { global.fetch = originalFetch; };
 }
