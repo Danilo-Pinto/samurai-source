@@ -12,6 +12,7 @@ const { asyncHandler, errorHandler } = require("./src/asyncHandler");
 
 const express = require("express");
 const { Readable } = require("stream");
+const { pipeline } = require("stream/promises");
 const app = express();
 
 // Data answers change slowly; video links are signed and expire in hours.
@@ -74,13 +75,34 @@ async function sendVideoLinks(episodeSource, res) {
 }
 
 async function sendVideoStream(episodeSource, req, res) {
-    const stream = await streamVideo(episodeSource, {
-        quality: req.query.quality,
-        range: req.headers.range,
+    // If the client closes the tab mid-download, abort the upstream fetch
+    // too: without this the server keeps downloading ~247 MB from Google
+    // for nobody, holding the connection and the bandwidth.
+    const clientGone = new AbortController();
+    res.on("close", () => {
+        if (!res.writableEnded) clientGone.abort();
     });
+
+    let stream;
+    try {
+        stream = await streamVideo(episodeSource, {
+            quality: req.query.quality,
+            range: req.headers.range,
+            signal: clientGone.signal,
+        });
+    } catch (err) {
+        if (clientGone.signal.aborted) return; // nobody left to answer
+        throw err;
+    }
 
     if (!stream) {
         return res.status(404).json({ error: "video not found for this episode" });
+    }
+    if (clientGone.signal.aborted) {
+        if (stream.body && typeof stream.body.cancel === "function") {
+            try { await stream.body.cancel(); } catch { /* already closed */ }
+        }
+        return;
     }
 
     res.status(stream.status);
@@ -88,8 +110,22 @@ async function sendVideoStream(episodeSource, req, res) {
     if (stream.contentLength) res.set("content-length", stream.contentLength);
     if (stream.contentRange) res.set("content-range", stream.contentRange);
     if (stream.acceptRanges) res.set("accept-ranges", stream.acceptRanges);
-    if (stream.body) Readable.fromWeb(stream.body).pipe(res);
-    else res.end();
+    if (!stream.body) return res.end();
+
+    try {
+        // pipeline (unlike .pipe) propagates errors and destroys both
+        // sides, so a mid-stream failure cannot crash the process.
+        await pipeline(Readable.fromWeb(stream.body), res);
+    } catch (err) {
+        if (clientGone.signal.aborted) return;
+        if (!res.headersSent) {
+            for (const header of ["content-type", "content-length", "content-range", "accept-ranges"]) {
+                res.removeHeader(header);
+            }
+            return res.status(502).json({ error: "origin site unavailable" });
+        }
+        res.end();
+    }
 }
 
 app.get("/video/:source", asyncHandler((req, res) => {

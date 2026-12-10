@@ -134,3 +134,31 @@ test("streamVideo does not retry on a non-403 failure", async () => {
         global.fetch = originalFetch;
     }
 });
+
+test("streamVideo forwards the client signal to the video fetch", async () => {
+    const capture = {};
+    const originalFetch = global.fetch;
+    global.fetch = async (url, options = {}) => {
+        if (String(url).includes("googlevideo.com")) {
+            capture.signal = options.signal;
+            return {
+                status: 206,
+                headers: { get: () => null },
+                body: "fake-video-bytes",
+            };
+        }
+        const html = String(url).includes("blogger.com") ? bloggerHtml : episodeHtml;
+        return { ok: true, status: 200, text: async () => html };
+    };
+    try {
+        const client = new AbortController();
+        const result = await streamVideo("psyren-episodio-7", { signal: client.signal });
+        assert.equal(result.status, 206);
+        assert.ok(capture.signal instanceof AbortSignal);
+        assert.equal(capture.signal.aborted, false);
+        client.abort(); // client closed the tab: upstream download must stop
+        assert.equal(capture.signal.aborted, true);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
