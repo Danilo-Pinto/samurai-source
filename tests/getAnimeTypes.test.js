@@ -23,3 +23,17 @@ test("getAnimeTypes returns an empty list when the page has no paragraphs", asyn
         global.fetch = originalFetch;
     }
 });
+
+test("getAnimeTypes drops empty paragraphs", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => ({
+        ok: true,
+        status: 200,
+        text: async () => "<p></p><p>Action</p><p>   </p><p>Comedy</p>",
+    });
+    try {
+        assert.deepEqual(await getAnimeTypes(), ["Action", "Comedy"]);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});

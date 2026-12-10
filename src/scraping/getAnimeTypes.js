@@ -6,5 +6,6 @@ module.exports = async function getAnimeTypes() {
     const html = await fetchHtml(animeTypes);
     const $ = cheerio.load(html);
 
-    return $('p').map((i, elem) => $(elem).text().trim()).get();
+    // Empty paragraphs are page noise, not genres.
+    return $('p').map((i, elem) => $(elem).text().trim()).get().filter(Boolean);
 };
