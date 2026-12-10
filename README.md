@@ -41,8 +41,8 @@ Then open `http://localhost:3333/video/psyren/7/watch` in a browser and the epis
 - `/watch` streaming proxy with `Range` support (seeking works) and one automatic retry when the signed link is rejected
 - Ready-to-open `watch` link on every episode in the episode lists
 - Backup players: when an episode's first video upload is dead, the next player on the page is tried
-- In-memory cache (data routes 10 min, video links 1 h) so repeated requests don't re-scrape the origin site
-- 42 automated tests, CI on every push
+- In-memory cache (data routes 10 min, video links 1 h, `/watch` links 5 min) so repeated requests and player seeks don't re-scrape the origin site
+- 61 automated tests, CI on every push
 
 ## Endpoints
 
@@ -57,7 +57,7 @@ Then open `http://localhost:3333/video/psyren/7/watch` in a browser and the epis
 | `GET /video/:name/:episode` | Direct MP4 links for the episode, one per quality |
 | `GET /video/:slug/watch` · `GET /video/:slug` | Same two video routes using the full episode slug, e.g. `psyren-episodio-7` |
 
-Errors are JSON: `400` for an invalid episode number, `404` when the anime or video is not found, e.g. `{"error":"video not found for this episode"}`.
+Errors are JSON: `400` for an invalid slug or episode number, `404` when the anime or video is not found, e.g. `{"error":"video not found for this episode"}`, and `502` (`{"error":"origin site unavailable"}`) when the origin site cannot be reached or answers with an error — upstream requests time out after 10 s instead of hanging.
 
 ### Episode lists
 
@@ -119,7 +119,7 @@ The response is the MP4 bytes (`video/mp4`, `206 Partial Content` when a `Range`
 ## Development
 
 ```bash
-npm test        # 42 tests, Node's built-in test runner
+npm test        # 61 tests, Node's built-in test runner
 npm start       # API on http://localhost:3333
 ```
 
