@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const streamVideo = require("../src/scraping/streamVideo");
+const cache = require("../src/cache");
+
+test.beforeEach(() => cache.clear());
 
 const episodeHtml = `
 <div class="player"><iframe src="https://www.blogger.com/video.g?token=TESTTOKEN123"></iframe></div>
@@ -158,6 +161,65 @@ test("streamVideo forwards the client signal to the video fetch", async () => {
         assert.equal(capture.signal.aborted, false);
         client.abort(); // client closed the tab: upstream download must stop
         assert.equal(capture.signal.aborted, true);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
+
+test("streamVideo caches the signed links so seeks do not re-scrape", async () => {
+    let episodeFetches = 0;
+    let playerFetches = 0;
+    let videoFetches = 0;
+    const originalFetch = global.fetch;
+    global.fetch = async (url) => {
+        const text = String(url);
+        if (text.includes("googlevideo.com")) {
+            videoFetches += 1;
+            return { status: 206, headers: { get: () => null }, body: "bytes" };
+        }
+        if (text.includes("blogger.com")) playerFetches += 1;
+        else episodeFetches += 1;
+        const html = text.includes("blogger.com") ? bloggerHtml : episodeHtml;
+        return { ok: true, status: 200, text: async () => html };
+    };
+    try {
+        await streamVideo("psyren-episodio-7", { range: "bytes=0-1023" });
+        await streamVideo("psyren-episodio-7", { range: "bytes=1024-2047" });
+        const third = await streamVideo("psyren-episodio-7", { quality: "360p" });
+        assert.equal(third.status, 206);
+        assert.equal(episodeFetches, 1);
+        assert.equal(playerFetches, 1);
+        assert.equal(videoFetches, 3);
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
+
+test("streamVideo invalidates the cached link on 403 before retrying", async () => {
+    let episodeFetches = 0;
+    let videoCalls = 0;
+    const originalFetch = global.fetch;
+    global.fetch = async (url) => {
+        const text = String(url);
+        if (text.includes("googlevideo.com")) {
+            videoCalls += 1;
+            const status = videoCalls === 1 ? 403 : 206;
+            return {
+                status,
+                headers: { get: () => null },
+                body: status === 206 ? "bytes" : { cancel: async () => {} },
+            };
+        }
+        if (!text.includes("blogger.com")) episodeFetches += 1;
+        const html = text.includes("blogger.com") ? bloggerHtml : episodeHtml;
+        return { ok: true, status: 200, text: async () => html };
+    };
+    try {
+        const result = await streamVideo("psyren-episodio-7");
+        assert.equal(result.status, 206);
+        // The retry must re-scrape for a freshly signed link, not reuse
+        // the cached one Google just rejected.
+        assert.equal(episodeFetches, 2);
     } finally {
         global.fetch = originalFetch;
     }

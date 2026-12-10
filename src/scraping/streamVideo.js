@@ -1,5 +1,6 @@
 const getVideo = require("./getVideo");
 const { USER_AGENT, fetchStream } = require("../http");
+const cache = require("../cache");
 
 // The direct googlevideo URLs are signed for the IP that requested them:
 // opening one in a browser on another machine or network answers 403.
@@ -16,8 +17,20 @@ const STREAM_HEADERS = {
     referer: "https://www.blogger.com/",
 };
 
+// Every Range request (every seek in the player) used to re-scrape the
+// episode page and the player page. The signed link is bound to this
+// server's IP, which is exactly who downloads it, so caching the resolved
+// links for a few minutes is safe and removes 2+ upstream fetches per
+// seek. A 403 means the link went stale (IP rotation/expiry): the entry
+// is invalidated below before the single retry with a fresh link.
+const WATCH_TTL_MS = 5 * 60 * 1000;
+
 async function fetchVideo(episodeSource, quality, range, signal) {
-    const videos = await getVideo(episodeSource);
+    const videos = await cache.remember(
+        `watch:${episodeSource}`,
+        WATCH_TTL_MS,
+        () => getVideo(episodeSource)
+    );
     const video = videos.find((v) => v.quality === quality) || videos[0];
     if (!video) return null;
 
@@ -45,5 +58,6 @@ module.exports = async function streamVideo(episodeSource, { quality, range, sig
     if (first.body && typeof first.body.cancel === "function") {
         try { await first.body.cancel(); } catch { /* already closed */ }
     }
+    cache.remove(`watch:${episodeSource}`);
     return fetchVideo(episodeSource, quality, range, signal);
 };

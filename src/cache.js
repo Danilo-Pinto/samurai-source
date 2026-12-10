@@ -42,8 +42,12 @@ async function remember(key, ttlMs, producer) {
     return value;
 }
 
+function remove(key) {
+    store.delete(key);
+}
+
 function clear() {
     store.clear();
 }
 
-module.exports = { get, set, remember, clear };
+module.exports = { get, set, remember, remove, clear };
