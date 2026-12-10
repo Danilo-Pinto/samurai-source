@@ -17,8 +17,12 @@ function slugifyName(name) {
 
 function episodeSlug(name, episode) {
     const anime = slugifyName(name);
-    const number = Number(episode);
-    if (!anime || !Number.isInteger(number) || number < 1) return null;
+    // Digits only: Number() would also accept "1e3" and "0x10", and a
+    // huge digit string would turn into a slug like episodio-1e+21.
+    const digits = String(episode).trim();
+    if (!anime || !/^\d+$/.test(digits) || digits.length > 6) return null;
+    const number = Number(digits);
+    if (number < 1) return null;
     return `${anime}-episodio-${number}`;
 }
 

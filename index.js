@@ -14,6 +14,22 @@ const express = require("express");
 const { Readable } = require("stream");
 const { pipeline } = require("stream/promises");
 const app = express();
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+    // /watch forwards the upstream content-type; nosniff stops browsers
+    // from second-guessing it into something executable.
+    res.set("x-content-type-options", "nosniff");
+    next();
+});
+
+// Slugs become part of the origin URL, so only the characters the origin
+// site itself uses in slugs may pass: anything else (../, ?, #) could
+// reach arbitrary routes on the origin host with this server's IP.
+const SLUG_RE = /^[a-z0-9-]+$/;
+function validSlug(raw) {
+    const slug = String(raw).replace(/ /g, "-").toLowerCase();
+    return SLUG_RE.test(slug) ? slug : null;
+}
 
 // Data answers change slowly; video links are signed and expire in hours.
 // Caching both avoids re-scraping the origin site on every request.
@@ -21,7 +37,8 @@ const DATA_TTL_MS = 10 * 60 * 1000;
 const VIDEO_TTL_MS = 60 * 60 * 1000;
 
 app.get("/anime/:source", asyncHandler(async (req, res) => {
-    const animeSource = req.params.source.replace(/ /g, '-');
+    const animeSource = validSlug(req.params.source);
+    if (!animeSource) return res.status(400).json({ error: "invalid slug" });
     const animeInfo = await cache.remember(`anime:${animeSource}`, DATA_TTL_MS, () => getAnime(animeSource));
 
     if(animeInfo[0]){
@@ -33,7 +50,8 @@ app.get("/anime/:source", asyncHandler(async (req, res) => {
 
 
 app.get("/type/:source", asyncHandler(async (req, res) => {
-    const typeSource = req.params.source.replace(/ /g, '-');
+    const typeSource = validSlug(req.params.source);
+    if (!typeSource) return res.status(400).json({ error: "invalid slug" });
     const findType = await cache.remember(`type:${typeSource}`, DATA_TTL_MS, () => getListByType(typeSource));
     
     if(findType[0]){
@@ -44,7 +62,7 @@ app.get("/type/:source", asyncHandler(async (req, res) => {
 }));
 
 app.get("/search/:source", asyncHandler(async (req, res) => {
-    const animeSource = req.params.source.replace(/ /g, '+');
+    const animeSource = encodeURIComponent(req.params.source).replace(/%20/g, '+');
     const findAnime = await cache.remember(`search:${animeSource}`, DATA_TTL_MS, () => searchAnime(animeSource));
     
     if(findAnime[0]){
@@ -129,11 +147,15 @@ async function sendVideoStream(episodeSource, req, res) {
 }
 
 app.get("/video/:source", asyncHandler((req, res) => {
-    return sendVideoLinks(req.params.source.replace(/ /g, '-'), res);
+    const slug = validSlug(req.params.source);
+    if (!slug) return res.status(400).json({ error: "invalid slug" });
+    return sendVideoLinks(slug, res);
 }));
 
 app.get("/video/:source/watch", asyncHandler((req, res) => {
-    return sendVideoStream(req.params.source.replace(/ /g, '-'), req, res);
+    const slug = validSlug(req.params.source);
+    if (!slug) return res.status(400).json({ error: "invalid slug" });
+    return sendVideoStream(slug, req, res);
 }));
 
 // Friendly form: just the anime name and the episode number,

@@ -61,10 +61,24 @@ function extractVideos(bloggerHtml) {
     return [...byItag.values()].sort((a, b) => b.itag - a.itag);
 }
 
+// Only real Blogger player URLs may be fetched. The iframe selector
+// matches by substring, so src="https://evil.com/x?blogger.com/video.g"
+// would pass it and make this server fetch an arbitrary URL; parsing the
+// URL and checking protocol + hostname + path closes that hole.
 function normalizePlayerUrl(playerUrl) {
-    if (playerUrl.startsWith("//")) return `https:${playerUrl}`;
-    if (!playerUrl.startsWith("http")) return `https://${playerUrl}`;
-    return playerUrl;
+    let candidate = String(playerUrl).trim();
+    if (candidate.startsWith("//")) candidate = `https:${candidate}`;
+    else if (!/^https?:\/\//i.test(candidate)) candidate = `https://${candidate}`;
+    let parsed;
+    try {
+        parsed = new URL(candidate);
+    } catch {
+        return null;
+    }
+    if (parsed.protocol !== "https:") return null;
+    if (parsed.hostname !== "blogger.com" && parsed.hostname !== "www.blogger.com") return null;
+    if (parsed.pathname !== "/video.g") return null;
+    return parsed.toString();
 }
 
 module.exports = async function getVideo(episodeSource, url = episodio + episodeSource) {
@@ -80,7 +94,7 @@ module.exports = async function getVideo(episodeSource, url = episodio + episode
     const addPlayer = (raw) => {
         if (!raw) return;
         const playerUrl = normalizePlayerUrl(raw);
-        if (seen.has(playerUrl)) return;
+        if (!playerUrl || seen.has(playerUrl)) return;
         seen.add(playerUrl);
         playerUrls.push(playerUrl);
     };

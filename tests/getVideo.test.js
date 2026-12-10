@@ -231,3 +231,27 @@ var data = [[&quot;https://rr1---sn-x.googlevideo.com/videoplayback?expire\u003d
         restore();
     }
 });
+
+test("getVideo never fetches a fake player URL that only mentions blogger.com", async () => {
+    // The iframe selector matches by substring; hostname validation must
+    // stop this server from fetching an arbitrary third-party URL.
+    const episode = `
+        <iframe src="https://evil.example/x?blogger.com/video.g"></iframe>
+        <iframe src="http://www.blogger.com/video.g?token=PLAINHTTP"></iframe>
+        <iframe src="https://www.blogger.com/video.g?token=REAL"></iframe>`;
+    const fetched = [];
+    const originalFetch = global.fetch;
+    global.fetch = async (url) => {
+        fetched.push(String(url));
+        const html = String(url).includes("blogger.com") ? bloggerHtml : episode;
+        return { ok: true, status: 200, text: async () => html };
+    };
+    try {
+        const videos = await getVideo("psyren-episodio-7", "https://example.com/episodio/psyren-episodio-7");
+        assert.equal(videos.length, 2);
+        assert.ok(!fetched.some((url) => url.includes("evil.example")), fetched.join(", "));
+        assert.ok(!fetched.some((url) => url.startsWith("http://")), fetched.join(", "));
+    } finally {
+        global.fetch = originalFetch;
+    }
+});

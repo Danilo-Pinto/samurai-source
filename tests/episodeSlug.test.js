@@ -51,3 +51,10 @@ test("returns null when the URL has no episode slug", () => {
     assert.equal(slugFromEpisodeUrl(""), null);
     assert.equal(slugFromEpisodeUrl("https://animesonlinecc.to/anime/golden-time/"), null);
 });
+
+test("rejects episode numbers Number() would have accepted", () => {
+    assert.equal(episodeSlug("golden-time", "1e3"), null);
+    assert.equal(episodeSlug("golden-time", "0x10"), null);
+    assert.equal(episodeSlug("golden-time", "999999999999999999999"), null);
+    assert.equal(episodeSlug("golden-time", "1.0"), null);
+});
