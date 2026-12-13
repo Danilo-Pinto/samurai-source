@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Samurai Source" width="100%" />
+</p>
+
 # Samurai Source
 
 ![CI](https://github.com/Danilo-Pinto/samurai-source/actions/workflows/ci.yml/badge.svg)
@@ -33,6 +37,23 @@ curl http://localhost:3333/search/golden+time
 ```
 
 Then open `http://localhost:3333/video/psyren/7/watch` in a browser and the episode plays.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client[Client / browser] -->|HTTP| API[Express API]
+    API --> Cache[(In-memory cache)]
+    API --> Scrapers[Scrapers - Cheerio]
+    Scrapers --> Origin[Origin site]
+    API -->|/watch proxy + Range| Video[Signed MP4 source]
+    Video -->|streamed bytes| Client
+```
+
+Data routes are cached so repeated requests do not re-scrape the origin.
+The `/watch` route fetches the signed video link from the same IP that
+signed it and streams the bytes back, which is what makes seeking work
+in any browser.
 
 ## Features
 
@@ -116,6 +137,39 @@ The response is the MP4 bytes (`video/mp4`, `206 Partial Content` when a `Range`
 
 `GET /types` lists the genres (in Portuguese, as on the origin site): `["Ação", "Artes Marciais", "Aventura", "Comédia", ...]`. Use the genre slug without accents in `/type/:genre`, e.g. `/type/comedia`, `/type/acao`. Search and browse routes return `url` (poster) and `name` per anime.
 
+## Configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PORT` | `3333` | Port the API listens on |
+
+No API key or account is required. Node.js 18+ is required when running
+without Docker.
+
+## Limitations
+
+- **Origin dependency:** every answer is scraped live from the origin
+  site. If it changes its HTML, blocks the server IP or goes down,
+  routes answer `502` until the scrapers are adapted.
+- **Signed links expire:** direct MP4 links are IP-bound and
+  time-limited; use `/watch` for browser playback.
+- **Bandwidth:** `/watch` streams each episode through this server, so
+  a public deployment pays the bandwidth for every viewer. It is built
+  for personal use and demos, not as a public streaming CDN.
+- **Cache is per-process:** restarting the server clears it, and running
+  multiple instances means multiple independent caches.
+
+## Troubleshooting
+
+- **`403` opening a direct MP4 link:** expected on another machine or
+  network — the link was signed for the server's IP. Use `/watch`.
+- **`502 origin site unavailable`:** the origin did not answer in time
+  or returned an error. Retry later; check whether the origin opens
+  from the same network as the server.
+- **Episode not found (`404`):** check the slug format
+  (`psyren-episodio-7`) or use the name/episode route
+  (`/video/psyren/7/watch`).
+
 ## Development
 
 ```bash
@@ -127,4 +181,7 @@ The scrapers live in `src/scraping/`, one file per route family; `index.js` wire
 
 ## Credits and license
 
-Data is sourced from [animesonlinecc.to](https://animesonlinecc.to). Licensed under the [MIT License](LICENSE). Contributions and issues are welcome.
+Data is sourced from [animesonlinecc.to](https://animesonlinecc.to).
+This is an educational project, not affiliated with the origin site or
+with any anime studio or distributor. Licensed under the
+[MIT License](LICENSE). Contributions and issues are welcome.
