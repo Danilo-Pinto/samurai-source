@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Samurai Source - REST API for anime data">
+  <title>Samurai Source</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050914"/><stop offset="0.55" stop-color="#0a1230"/><stop offset="1" stop-color="#160b33"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2ee6a8"/><stop offset="1" stop-color="#7c5cff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2ee6a8" stop-opacity="0.35"/><stop offset="1" stop-color="#2ee6a8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <ellipse cx="930" cy="300" rx="300" ry="240" fill="url(#glow)">
+    <animate attributeName="opacity" values="0.4;0.95;0.4" dur="3.4s" repeatCount="indefinite"/>
+  </ellipse>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="70" y="255" font-size="96" font-weight="800" fill="#2ee6a8">Samurai</text>
+    <text x="70" y="360" font-size="96" font-weight="800" fill="#2ee6a8">Source</text>
+    <text x="74" y="425" font-size="27" fill="#dbe7ff">REST API for anime data</text>
+    <text x="74" y="468" font-size="24" fill="#9fb4dd">Node.js · Express · Cheerio · 61 tests</text>
+  </g>
+  <g transform="translate(930 300)">
+    <circle r="118" fill="none" stroke="url(#mint)" stroke-width="7" opacity="0.9">
+      <animate attributeName="r" values="112;122;112" dur="3.4s" repeatCount="indefinite"/>
+    </circle>
+    <polygon points="-34,-52 58,0 -34,52" fill="#2ee6a8">
+      <animate attributeName="opacity" values="0.75;1;0.75" dur="2.2s" repeatCount="indefinite"/>
+    </polygon>
+    <line x1="-190" y1="150" x2="190" y2="-150" stroke="url(#mint)" stroke-width="6" stroke-linecap="round" stroke-dasharray="540" stroke-dashoffset="540">
+      <animate attributeName="stroke-dashoffset" values="540;0;-540" dur="4.5s" repeatCount="indefinite"/>
+    </line>
+  </g>
+  <g fill="#2ee6a8">
+    <circle cx="760" cy="470" r="4"><animate attributeName="cy" values="470;330" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/></circle>
+    <circle cx="1080" cy="500" r="3" fill="#a78bfa"><animate attributeName="cy" values="500;350" dur="3.8s" begin="0.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="3.8s" begin="0.8s" repeatCount="indefinite"/></circle>
+    <circle cx="1180" cy="430" r="3"><animate attributeName="cy" values="430;300" dur="3.3s" begin="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="3.3s" begin="1.4s" repeatCount="indefinite"/></circle>
+  </g>
+</svg>
